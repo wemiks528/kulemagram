@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Кулёмаграм</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Quicksand',sans-serif;background:#0f0619;height:100vh;display:flex;flex-direction:column;color:#e9d5ff}
+.chat-header{background:linear-gradient(135deg,#6d28d9,#4c1d95);color:#f3e8ff;padding:18px 15px;font-size:22px;font-weight:700;text-align:center;position:relative;box-shadow:0 4px 15px rgba(109,40,217,.3)}
+.chat-header::after{content:'💜';position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:22px}
+.menu-btn{position:absolute;left:15px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.2);border:none;width:40px;height:40px;border-radius:50%;font-size:20px;cursor:pointer}
+.messages{flex:1;padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background:#1a0b2e}
+.message{max-width:82%;padding:11px 15px;border-radius:16px;font-size:15px;line-height:1.5;word-wrap:break-word;box-shadow:0 2px 8px rgba(0,0,0,.3);font-weight:500}
+.message img.photo{max-width:100%;border-radius:12px;display:block;margin-top:4px}
+.message .sender{font-size:11px;opacity:.7;display:block;margin-bottom:3px;font-weight:700}
+.message.sent{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.message.received{background:#2d1b4e;color:#e9d5ff;align-self:flex-start;border-bottom-left-radius:4px}
+.input-area{display:flex;padding:10px;gap:8px;background:#0f0619;align-items:center;border-top:1px solid #2d1b4e}
+#messageInput{flex:1;padding:12px 15px;border:1px solid #4c1d95;border-radius:22px;outline:none;font-size:16px;background:#1a0b2e;color:#e9d5ff;font-family:'Quicksand',sans-serif;min-width:0}
+#messageInput::placeholder{color:#7c3aed;opacity:.6}
+.icon-btn{width:44px;height:44px;border:none;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;background:#2d1b4e;color:#e9d5ff}
+#complimentBtn{background:linear-gradient(135deg,#ec4899,#a855f7);color:#fff;box-shadow:0 2px 10px rgba(236,72,153,.4)}
+#complimentBtn.disabled{background:#4c1d95;opacity:.5;cursor:not-allowed;box-shadow:none}
+#sendBtn{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 2px 10px rgba(139,92,246,.4)}
+#emojiPicker{display:none;position:fixed;bottom:75px;left:10px;right:10px;background:#1a0b2e;border:1px solid #4c1d95;border-radius:16px;padding:12px;z-index:50;max-height:220px;overflow-y:auto}
+#emojiPicker.active{display:block}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.emoji-grid span{font-size:24px;text-align:center;padding:6px 0;cursor:pointer;border-radius:8px}
+.emoji-grid span:active{background:#4c1d95}
+.modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,6,25,.85);z-index:100;justify-content:center;align-items:center;padding:20px}
+.modal.active{display:flex}
+.modal-content{background:linear-gradient(135deg,#4c1d95,#2d1b4e);padding:30px 25px;border-radius:20px;text-align:center;max-width:320px;width:100%;border:1px solid #8b5cf6;box-shadow:0 10px 40px rgba(139,92,246,.5)}
+.modal-emoji{font-size:50px;margin-bottom:15px}
+.modal-text{font-size:18px;color:#f3e8ff;line-height:1.5;margin-bottom:20px;font-weight:600}
+.modal-close{background:#8b5cf6;color:#fff;border:none;padding:10px 30px;border-radius:20px;font-size:15px;cursor:pointer;font-weight:600;font-family:'Quicksand',sans-serif}
+.choice-btn{display:block;width:100%;margin:10px 0;padding:14px;border:none;border-radius:14px;font-size:17px;font-weight:700;cursor:pointer;font-family:'Quicksand',sans-serif}
+.choice-sasha{background:linear-gradient(135deg,#ec4899,#a855f7);color:#fff}
+.choice-optimus{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
+.stats-grid{display:grid;gap:15px;margin-bottom:20px}
+.stat-item{background:rgba(139,92,246,.2);padding:15px;border-radius:12px;border:1px solid #6d28d9}
+.stat-label{font-size:14px;color:#c4b5fd;margin-bottom:5px}
+.stat-value{font-size:28px;font-weight:700;color:#f3e8ff}
+</style>
+</head>
+<body>
+<div class="chat-header">
+<button class="menu-btn" onclick="showStats()">📊</button>
+Кулёмаграм
+</div>
+<div class="messages" id="messages"></div>
+<div class="input-area">
+<button class="icon-btn" id="complimentBtn" onclick="showCompliment()">💜</button>
+<button class="icon-btn" onclick="toggleEmoji()">😊</button>
+<button class="icon-btn" onclick="document.getElementById('fileInput').click()">📷</button>
+<input type="file" id="fileInput" accept="image/*" style="display:none">
+<input type="text" id="messageInput" placeholder="Сообщение..." autocomplete="off">
+<button class="icon-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+</div>
+<div id="emojiPicker"><div class="emoji-grid" id="emojiGrid"></div></div>
+
+<div class="modal" id="roleModal">
+<div class="modal-content">
+<div class="modal-emoji">💜</div>
+<div class="modal-text">Кто ты?</div>
+<button class="choice-btn choice-sasha" onclick="setRole('Саша')">Саша</button>
+<button class="choice-btn choice-optimus" onclick="setRole('Оптимус')">Оптимус</button>
+</div>
+</div>
+
+<div class="modal" id="modal">
+<div class="modal-content">
+<div class="modal-emoji" id="modalEmoji">💜</div>
+<div class="modal-text" id="modalText"></div>
+<button class="modal-close" id="modalBtn" onclick="closeModal()">Хорошо</button>
+</div>
+</div>
+
+<div class="modal" id="statsModal">
+<div class="modal-content">
+<div class="modal-emoji">📊</div>
+<div class="stats-grid">
+<div class="stat-item"><div class="stat-label">Отправлено сообщений</div><div class="stat-value" id="sentCount">0</div></div>
+<div class="stat-item"><div class="stat-label">Получено сообщений</div><div class="stat-value" id="receivedCount">0</div></div>
+<div class="stat-item"><div class="stat-label">Получено комплиментов</div><div class="stat-value" id="complimentsCount">0</div></div>
+</div>
+<button class="modal-close" onclick="closeStats()">Закрыть</button>
+</div>
+</div>
+
+<script>
+const firebaseConfig={
+  apiKey:"AIzaSyBfkKkdKJnea1e494ZYZ24qLc7TsCGn82c",
+  authDomain:"kylemagram.firebaseapp.com",
+  databaseURL:"https://kylemagram-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId:"kylemagram",
+  storageBucket:"kylemagram.firebasestorage.app",
+  messagingSenderId:"185632136054",
+  appId:"1:185632136054:web:81fb9cef877aef2378b857"
+};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+const messagesRef=db.ref('messages');
+
+let myRole=localStorage.getItem('myRole');
+if(!myRole){document.getElementById('roleModal').classList.add('active');}
+function setRole(r){myRole=r;localStorage.setItem('myRole',r);document.getElementById('roleModal').classList.remove('active');}
+
+const messagesDiv=document.getElementById('messages');
+const messageInput=document.getElementById('messageInput');
+const complimentBtn=document.getElementById('complimentBtn');
+const modal=document.getElementById('modal');
+const modalText=document.getElementById('modalText');
+const modalEmoji=document.getElementById('modalEmoji');
+const modalBtn=document.getElementById('modalBtn');
+const statsModal=document.getElementById('statsModal');
+const emojiPicker=document.getElementById('emojiPicker');
+
+let sentCount=parseInt(localStorage.getItem('sentCount')||'0');
+let receivedCount=parseInt(localStorage.getItem('receivedCount')||'0');
+let complimentsCount=parseInt(localStorage.getItem('complimentsCount')||'0');
+
+// смайлики
+const emojis=['❤️','💜','😍','😘','🥰','😻','💕','💖','✨','🌸','🌹','🎀','😄','😂','🤗','😴','🙈','💃','🍿','☕','🌙','⭐','🔥','💎','👑','🦋','🐱','🍓','🍰','🎁','💌','🫶','😌','🤍','💗','🌷','☀️','🌈','🥺','😽','💞','🍫','🧸','🎵','💫','🌺','😋','🥂','🍒','🫂'];
+const grid=document.getElementById('emojiGrid');
+emojis.forEach(e=>{const s=document.createElement('span');s.textContent=e;s.onclick=()=>{messageInput.value+=e;messageInput.focus();};grid.appendChild(s);});
+function toggleEmoji(){emojiPicker.classList.toggle('active');}
+
+const compliments=[
+{text:"Твоя улыбка освещает весь мой день",emoji:"😊"},
+{text:"Ты самая красивая девушка на свете",emoji:"💜"},
+{text:"Мне так повезло, что ты есть у меня",emoji:"🍀"},
+{text:"Ты делаешь меня лучше каждый день",emoji:"✨"},
+{text:"Твои глаза — это целый космос",emoji:"🌌"},
+{text:"Я не могу перестать думать о тебе",emoji:"💭"},
+{text:"Ты — моё самое большое счастье",emoji:"🎁"},
+{text:"С тобой время летит незаметно",emoji:"⏰"},
+{text:"Ты пахнешь как весна",emoji:"🌸"},
+{text:"Твой смех — моя любимая мелодия",emoji:"🎵"},
+{text:"Ты невероятно сильная и нежная одновременно",emoji:"💪"},
+{text:"Мне нравится, как ты морщишь нос",emoji:"🐰"},
+{text:"Ты — моё уютное место в этом мире",emoji:"🏡"},
+{text:"Я хочу просыпаться рядом с тобой каждое утро",emoji:"☀️"},
+{text:"Ты вдохновляешь меня на великие дела",emoji:"🚀"},
+{text:"С тобой даже молчание бывает уютным",emoji:"🤫"},
+{text:"Ты — лучшее, что случилось в моей жизни",emoji:"🏆"},
+{text:"Мне нравится, как ты смеёшься над моими шутками",emoji:"😄"},
+{text:"Ты делаешь обычные дни волшебными",emoji:"✨"},
+{text:"Я люблю каждую твою черточку",emoji:"💜"},
+{text:"Ты — моё солнце в пасмурный день",emoji:"☀️"},
+{text:"С тобой я чувствую себя дома",emoji:"🏠"},
+{text:"Ты умнее, чем думаешь о себе",emoji:"🧠"},
+{text:"Мне нравится, как ты заботишься обо мне",emoji:"🤗"},
+{text:"Ты — моя любимая причина просыпаться",emoji:"⏰"},
+{text:"Твои руки — самые тёплые на свете",emoji:"🤲"},
+{text:"Я хочу обнимать тебя бесконечно",emoji:"🫂"},
+{text:"Ты делаешь мир ярче просто своим присутствием",emoji:"🌈"},
+{text:"Мне нравится, как ты мечтаешь",emoji:"💭"},
+{text:"Ты — мой лучший друг и моя любовь",emoji:"💑"},
+{text:"Я скучаю по тебе, даже когда ты рядом",emoji:"💜"},
+{text:"Ты — мой любимый человек во вселенной",emoji:"🌍"},
+{text:"С тобой я могу быть собой",emoji:"🎭"},
+{text:"Ты пахнешь как счастье",emoji:"🌺"},
+{text:"Я люблю, как ты смотришь на меня",emoji:"👀"},
+{text:"Ты — моё самое сладкое слово",emoji:"🍯"},
+{text:"Мне нравится, как ты поправляешь волосы",emoji:"💁‍♀️"},
+{text:"Ты делаешь меня счастливым без усилий",emoji:"😊"},
+{text:"Ты — моя любимая история",emoji:"📖"},
+{text:"Я хочу путешествовать с тобой по всему миру",emoji:"✈️"},
+{text:"Ты — мой покой и моя буря одновременно",emoji:"🌊"},
+{text:"Мне нравится, как ты засыпаешь",emoji:"😴"},
+{text:"Ты — мой любимый завтрак, обед и ужин",emoji:"🍽️"},
+{text:"С тобой я не боюсь будущего",emoji:"🔮"},
+{text:"Ты — моё самое тёплое воспоминание",emoji:"📸"},
+{text:"Я люблю, как ты морщишься, когда думаешь",emoji:"🤔"},
+{text:"Ты — мой любимый человек на этой планете",emoji:"🌎"},
+{text:"С тобой даже дождь кажется романтичным",emoji:"🌧️"},
+{text:"Ты — моя самая красивая мелодия",emoji:"🎶"},
+{text:"Я люблю тебя больше, чем вчера, но меньше, чем завтра",emoji:"💜"}
+];
+
+function renderMessage(data){
+const isMine=data.sender===myRole;
+const msgDiv=document.createElement('div');
+msgDiv.className='message '+(isMine?'sent':'received');
+const s=document.createElement('span');s.className='sender';s.textContent=data.sender;msgDiv.appendChild(s);
+if(data.photo){const img=document.createElement('img');img.className='photo';img.src=data.photo;msgDiv.appendChild(img);}
+if(data.text){const t=document.createElement('div');t.textContent=data.text;msgDiv.appendChild(t);}
+messagesDiv.appendChild(msgDiv);
+messagesDiv.scrollTop=messagesDiv.scrollHeight;
+if(!isMine){receivedCount++;localStorage.setItem('receivedCount',receivedCount);}
+}
+
+messagesRef.limitToLast(200).on('child_added',snap=>renderMessage(snap.val()));
+
+function pushMsg(obj){
+obj.sender=myRole;
+obj.timestamp=firebase.database.ServerValue.TIMESTAMP;
+messagesRef.push(obj);
+sentCount++;localStorage.setItem('sentCount',sentCount);
+}
+
+function sendMessage(){
+const text=messageInput.value.trim();
+if(!text)return;
+pushMsg({text:text});
+messageInput.value='';
+emojiPicker.classList.remove('active');
+}
+
+// фото с сжатием
+document.getElementById('fileInput').addEventListener('change',function(ev){
+const file=ev.target.files[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=e=>{
+const img=new Image();
+img.onload=()=>{
+const max=800;
+let w=img.width,h=img.height;
+if(w>max||h>max){const r=w>h?max/w:max/h;w*=r;h*=r;}
+const c=document.createElement('canvas');
+c.width=w;c.height=h;
+c.getContext('2d').drawImage(img,0,0,w,h);
+const dataUrl=c.toDataURL('image/jpeg',0.7);
+pushMsg({photo:dataUrl});
+};
+img.src=e.target.result;
+};
+reader.readAsDataURL(file);
+this.value='';
+});
+
+function checkIfCanShow(){
+const today=new Date().toDateString();
+if(localStorage.getItem('lastComplimentDate')===today){complimentBtn.classList.add('disabled');return false;}
+complimentBtn.classList.remove('disabled');return true;
+}
+function showCompliment(){
+if(!checkIfCanShow()){
+modalEmoji.textContent='⏰';modalText.textContent='Приходи завтра солнышко';modalBtn.textContent='Хорошо';modal.classList.add('active');return;
+}
+const today=new Date().toDateString();
+let index=parseInt(localStorage.getItem('complimentIndex')||'-1');
+index=(index+1)%compliments.length;
+localStorage.setItem('lastComplimentDate',today);
+localStorage.setItem('complimentIndex',index);
+complimentsCount++;localStorage.setItem('complimentsCount',complimentsCount);
+const c=compliments[index];
+modalEmoji.textContent=c.emoji;modalText.textContent=c.text;modalBtn.textContent='Спасибо';modal.classList.add('active');
+complimentBtn.classList.add('disabled');
+}
+function closeModal(){modal.classList.remove('active');}
+function showStats(){
+document.getElementById('sentCount').textContent=sentCount;
+document.getElementById('receivedCount').textContent=receivedCount;
+document.getElementById('complimentsCount').textContent=complimentsCount;
+statsModal.classList.add('active');
+}
+function closeStats(){statsModal.classList.remove('active');}
+
+messageInput.addEventListener('keypress',e=>{if(e.key==='Enter')sendMessage();});
+modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
+statsModal.addEventListener('click',e=>{if(e.target===statsModal)closeStats();});
+checkIfCanShow();
+</script>
+</body>
+</html>
