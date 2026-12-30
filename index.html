@@ -381,18 +381,10 @@ function cancelReply(){
 
 function renderMessage(data,key){
   const isMine=data.sender===myRole;
-  let msgDiv=document.querySelector('[data-key="'+key+'"]');
-  
-  if(!msgDiv){
-    msgDiv=document.createElement('div');
-    msgDiv.setAttribute('data-key',key);
-    msgDiv.className='message '+(isMine?'sent':'received');
-    setupMessageLongPress(msgDiv,key);
-    messagesDiv.appendChild(msgDiv);
-  }else{
-    msgDiv.className='message '+(isMine?'sent':'received');
-    msgDiv.innerHTML='';
-  }
+  const msgDiv=document.createElement('div');
+  msgDiv.setAttribute('data-key',key);
+  msgDiv.className='message '+(isMine?'sent':'received');
+  setupMessageLongPress(msgDiv,key);
   
   const s=document.createElement('span');
   s.className='sender';
@@ -430,6 +422,7 @@ function renderMessage(data,key){
     msgDiv.appendChild(reactionsDiv);
   }
   
+  messagesDiv.appendChild(msgDiv);
   messagesDiv.scrollTop=messagesDiv.scrollHeight;
   
   if(!isMine){
@@ -447,16 +440,7 @@ function renderMessage(data,key){
 
 function loadMessages(){
   messagesDiv.innerHTML='';
-  messagesRef.limitToLast(200).once('value',snapshot=>{
-    const data=snapshot.val();
-    if(data){
-      Object.keys(data).forEach(key=>{
-        renderMessage(data[key],key);
-      });
-    }
-  });
-  
-  messagesRef.on('child_changed',snap=>{
+  messagesRef.limitToLast(200).on('child_added',snap=>{
     renderMessage(snap.val(),snap.key);
   });
 }
