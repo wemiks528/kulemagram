@@ -172,6 +172,8 @@ function setRole(r){
   document.getElementById('roleModal').classList.remove('active');
   askNotif();
   setupPresence();
+  setupTypingListener();
+  loadMessages();
 }
 
 const messagesDiv=document.getElementById('messages');
@@ -194,13 +196,11 @@ let sentCount=parseInt(localStorage.getItem('sentCount')||'0');
 let receivedCount=parseInt(localStorage.getItem('receivedCount')||'0');
 let complimentsCount=parseInt(localStorage.getItem('complimentsCount')||'0');
 
-// В сети / не в сети
 function setupPresence(){
   const userRef=usersRef.child(myRole);
   userRef.set({status:'online',lastSeen:firebase.database.ServerValue.TIMESTAMP});
   userRef.onDisconnect().set({status:'offline',lastSeen:firebase.database.ServerValue.TIMESTAMP});
   
-  // Следим за другим пользователем
   const otherRole=myRole==='Саша'?'Оптимус':'Саша';
   usersRef.child(otherRole).on('value',snap=>{
     const data=snap.val();
@@ -226,7 +226,6 @@ function formatTime(date){
   return date.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
 }
 
-// Печатает...
 messageInput.addEventListener('input',()=>{
   if(myRole){
     usersRef.child(myRole).update({typing:true});
@@ -321,7 +320,6 @@ function askNotif(){
   if('Notification' in window && Notification.permission==='default'){Notification.requestPermission();}
 }
 
-// Контекстное меню (долгий тап)
 function setupMessageLongPress(msgDiv,msgId){
   let pressTimer;
   msgDiv.addEventListener('touchstart',e=>{
@@ -361,8 +359,7 @@ function addReaction(emoji){
 
 function startReply(){
   hideMenus();
-  const msgData=messagesRef.child(selectedMessageId);
-  msgData.once('value',snap=>{
+  messagesRef.child(selectedMessageId).once('value',snap=>{
     const data=snap.val();
     if(data){
       currentReplyTo=selectedMessageId;
@@ -383,125 +380,154 @@ function cancelReply(){
 }
 
 function renderMessage(data,key){
-const isMine=data.sender===myRole;
-const msgDiv=document.createElement('div');
-msgDiv.className='message '+(isMine?'sent':'received');
-setupMessageLongPress(msgDiv,key);
-
-const s=document.createElement('span');s.className='sender';s.textContent=data.sender;msgDiv.appendChild(s);
-
-// Ответ
-if(data.replyTo && data.replyText){
-  const replyDiv=document.createElement('div');
-  replyDiv.className='reply-preview';
-  replyDiv.innerHTML='<div class="reply-sender">'+data.replySender+'</div>'+data.replyText;
-  msgDiv.appendChild(replyDiv);
-}
-
-if(data.photo){const img=document.createElement('img');img.className='photo';img.src=data.photo;msgDiv.appendChild(img);}
-if(data.text){const t=document.createElement('div');t.textContent=data.text;msgDiv.appendChild(t);}
-
-// Реакции
-if(data.reactions){
-  const reactionsDiv=document.createElement('div');
-  reactionsDiv.className='reactions';
-  Object.values(data.reactions).forEach(emoji=>{
-    const r=document.createElement('span');
-    r.className='reaction';
-    r.textContent=emoji;
-    reactionsDiv.appendChild(r);
-  });
-  msgDiv.appendChild(reactionsDiv);
-}
-
-messagesDiv.appendChild(msgDiv);
-messagesDiv.scrollTop=messagesDiv.scrollHeight;
-
-if(!isMine){
-  receivedCount++;localStorage.setItem('receivedCount',receivedCount);
-  if(document.hidden){
-    playNotificationSound();
-    if('vibrate' in navigator)navigator.vibrate([200,100,200]);
-    if('Notification' in window && Notification.permission==='granted'){
-      new Notification('💜 Кулёмаграм',{body:data.sender+': '+(data.text||'📷 Фото'),icon:ICON_URL});
+  const isMine=data.sender===myRole;
+  let msgDiv=document.querySelector('[data-key="'+key+'"]');
+  
+  if(!msgDiv){
+    msgDiv=document.createElement('div');
+    msgDiv.setAttribute('data-key',key);
+    msgDiv.className='message '+(isMine?'sent':'received');
+    setupMessageLongPress(msgDiv,key);
+    messagesDiv.appendChild(msgDiv);
+  }else{
+    msgDiv.className='message '+(isMine?'sent':'received');
+    msgDiv.innerHTML='';
+  }
+  
+  const s=document.createElement('span');
+  s.className='sender';
+  s.textContent=data.sender;
+  msgDiv.appendChild(s);
+  
+  if(data.replyTo&&data.replyText){
+    const replyDiv=document.createElement('div');
+    replyDiv.className='reply-preview';
+    replyDiv.innerHTML='<div class="reply-sender">'+data.replySender+'</div>'+data.replyText;
+    msgDiv.appendChild(replyDiv);
+  }
+  
+  if(data.photo){
+    const img=document.createElement('img');
+    img.className='photo';
+    img.src=data.photo;
+    msgDiv.appendChild(img);
+  }
+  if(data.text){
+    const t=document.createElement('div');
+    t.textContent=data.text;
+    msgDiv.appendChild(t);
+  }
+  
+  if(data.reactions){
+    const reactionsDiv=document.createElement('div');
+    reactionsDiv.className='reactions';
+    Object.values(data.reactions).forEach(emoji=>{
+      const r=document.createElement('span');
+      r.className='reaction';
+      r.textContent=emoji;
+      reactionsDiv.appendChild(r);
+    });
+    msgDiv.appendChild(reactionsDiv);
+  }
+  
+  messagesDiv.scrollTop=messagesDiv.scrollHeight;
+  
+  if(!isMine){
+    receivedCount++;
+    localStorage.setItem('receivedCount',receivedCount);
+    if(document.hidden){
+      playNotificationSound();
+      if('vibrate' in navigator)navigator.vibrate([200,100,200]);
+      if('Notification' in window&&Notification.permission==='granted'){
+        new Notification('💜 Кулёмаграм',{body:data.sender+': '+(data.text||'📷 Фото'),icon:ICON_URL});
+      }
     }
   }
 }
-}
 
-messagesRef.limitToLast(200).on('child_added',snap=>renderMessage(snap.val(),snap.key));
-messagesRef.limitToLast(200).on('child_changed',snap=>{
-  const oldMsg=document.querySelector('[data-key="'+snap.key+'"]');
-  if(oldMsg)oldMsg.remove();
-  renderMessage(snap.val(),snap.key);
-});
+function loadMessages(){
+  messagesDiv.innerHTML='';
+  messagesRef.limitToLast(200).once('value',snapshot=>{
+    const data=snapshot.val();
+    if(data){
+      Object.keys(data).forEach(key=>{
+        renderMessage(data[key],key);
+      });
+    }
+  });
+  
+  messagesRef.on('child_changed',snap=>{
+    renderMessage(snap.val(),snap.key);
+  });
+}
 
 function pushMsg(obj){
-obj.sender=myRole;
-obj.timestamp=firebase.database.ServerValue.TIMESTAMP;
-if(currentReplyTo){
-  obj.replyTo=currentReplyTo;
-  obj.replyText=currentReplyText;
-  obj.replySender=currentReplySender;
-  cancelReply();
-}
-messagesRef.push(obj);
-sentCount++;localStorage.setItem('sentCount',sentCount);
+  obj.sender=myRole;
+  obj.timestamp=firebase.database.ServerValue.TIMESTAMP;
+  if(currentReplyTo){
+    obj.replyTo=currentReplyTo;
+    obj.replyText=currentReplyText;
+    obj.replySender=currentReplySender;
+    cancelReply();
+  }
+  messagesRef.push(obj);
+  sentCount++;
+  localStorage.setItem('sentCount',sentCount);
 }
 
 function sendMessage(){
-const text=messageInput.value.trim();
-if(!text)return;
-pushMsg({text:text});
-messageInput.value='';
-emojiPicker.classList.remove('active');
-usersRef.child(myRole).update({typing:false});
+  const text=messageInput.value.trim();
+  if(!text)return;
+  pushMsg({text:text});
+  messageInput.value='';
+  emojiPicker.classList.remove('active');
+  usersRef.child(myRole).update({typing:false});
 }
 
 document.getElementById('fileInput').addEventListener('change',function(ev){
-const file=ev.target.files[0];
-if(!file)return;
-const reader=new FileReader();
-reader.onload=e=>{
-const img=new Image();
-img.onload=()=>{
-const max=800;let w=img.width,h=img.height;
-if(w>max||h>max){const r=w>h?max/w:max/h;w*=r;h*=r;}
-const c=document.createElement('canvas');c.width=w;c.height=h;
-c.getContext('2d').drawImage(img,0,0,w,h);
-pushMsg({photo:c.toDataURL('image/jpeg',0.7)});
-};
-img.src=e.target.result;
-};
-reader.readAsDataURL(file);
-this.value='';
+  const file=ev.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=800;let w=img.width,h=img.height;
+      if(w>max||h>max){const r=w>h?max/w:max/h;w*=r;h*=r;}
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      pushMsg({photo:c.toDataURL('image/jpeg',0.7)});
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+  this.value='';
 });
 
 function checkIfCanShow(){
-const today=new Date().toDateString();
-if(localStorage.getItem('lastComplimentDate')===today){complimentBtn.classList.add('disabled');return false;}
-complimentBtn.classList.remove('disabled');return true;
+  const today=new Date().toDateString();
+  if(localStorage.getItem('lastComplimentDate')===today){complimentBtn.classList.add('disabled');return false;}
+  complimentBtn.classList.remove('disabled');return true;
 }
 function showCompliment(){
-if(!checkIfCanShow()){
-modalEmoji.textContent='⏰';modalText.textContent='Приходи завтра солнышко';modalBtn.textContent='Хорошо';modal.classList.add('active');return;
-}
-const today=new Date().toDateString();
-let index=parseInt(localStorage.getItem('complimentIndex')||'-1');
-index=(index+1)%compliments.length;
-localStorage.setItem('lastComplimentDate',today);
-localStorage.setItem('complimentIndex',index);
-complimentsCount++;localStorage.setItem('complimentsCount',complimentsCount);
-const c=compliments[index];
-modalEmoji.textContent=c.emoji;modalText.textContent=c.text;modalBtn.textContent='Спасибо';modal.classList.add('active');
-complimentBtn.classList.add('disabled');
+  if(!checkIfCanShow()){
+    modalEmoji.textContent='⏰';modalText.textContent='Приходи завтра солнышко';modalBtn.textContent='Хорошо';modal.classList.add('active');return;
+  }
+  const today=new Date().toDateString();
+  let index=parseInt(localStorage.getItem('complimentIndex')||'-1');
+  index=(index+1)%compliments.length;
+  localStorage.setItem('lastComplimentDate',today);
+  localStorage.setItem('complimentIndex',index);
+  complimentsCount++;localStorage.setItem('complimentsCount',complimentsCount);
+  const c=compliments[index];
+  modalEmoji.textContent=c.emoji;modalText.textContent=c.text;modalBtn.textContent='Спасибо';modal.classList.add('active');
+  complimentBtn.classList.add('disabled');
 }
 function closeModal(){modal.classList.remove('active');}
 function showStats(){
-document.getElementById('sentCount').textContent=sentCount;
-document.getElementById('receivedCount').textContent=receivedCount;
-document.getElementById('complimentsCount').textContent=complimentsCount;
-statsModal.classList.add('active');
+  document.getElementById('sentCount').textContent=sentCount;
+  document.getElementById('receivedCount').textContent=receivedCount;
+  document.getElementById('complimentsCount').textContent=complimentsCount;
+  statsModal.classList.add('active');
 }
 function closeStats(){statsModal.classList.remove('active');}
 
@@ -509,7 +535,7 @@ messageInput.addEventListener('keypress',e=>{if(e.key==='Enter')sendMessage();})
 modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
 statsModal.addEventListener('click',e=>{if(e.target===statsModal)closeStats();});
 document.addEventListener('click',e=>{
-  if(!contextMenu.contains(e.target))hideMenus();
+  if(!contextMenu.contains(e.target)&&!reactionPicker.contains(e.target))hideMenus();
 });
 checkIfCanShow();
 </script>
