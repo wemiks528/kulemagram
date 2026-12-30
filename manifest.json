@@ -2,15 +2,12 @@
   "name": "Кулёмаграм",
   "short_name": "Кулёмаграм",
   "description": "Личный мессенджер для двоих",
-  "start_url": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f0619",
   "theme_color": "#6d28d9",
   "icons": [
-    {
-      "src": "/icon.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }
