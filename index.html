@@ -156,6 +156,23 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 
+// ПЕРЕМЕСТЕЛ ОБЪЯВЛЕНИЕ ПЕРЕМЕННЫХ В НАЧАЛО
+const messagesDiv=document.getElementById('messages');
+const messageInput=document.getElementById('messageInput');
+const complimentBtn=document.getElementById('complimentBtn');
+const modal=document.getElementById('modal');
+const modalText=document.getElementById('modalText');
+const modalEmoji=document.getElementById('modalEmoji');
+const modalBtn=document.getElementById('modalBtn');
+const statsModal=document.getElementById('statsModal');
+const emojiPicker=document.getElementById('emojiPicker');
+const contextMenu=document.getElementById('contextMenu');
+const reactionPicker=document.getElementById('reactionPicker');
+const replyBar=document.getElementById('replyBar');
+const replyText=document.getElementById('replyText');
+const onlineStatus=document.getElementById('onlineStatus');
+const typingIndicator=document.getElementById('typingIndicator');
+
 let myRole=localStorage.getItem('myRole');
 let currentReplyTo=null;
 let currentReplyText='';
@@ -164,6 +181,10 @@ let selectedMessageId=null;
 let selectedMessageElement=null;
 let typingTimeout=null;
 let loadedMessages=new Set();
+
+let sentCount=parseInt(localStorage.getItem('sentCount')||'0');
+let receivedCount=parseInt(localStorage.getItem('receivedCount')||'0');
+let complimentsCount=parseInt(localStorage.getItem('complimentsCount')||'0');
 
 if(!myRole){document.getElementById('roleModal').classList.add('active');}
 else{
@@ -181,26 +202,6 @@ function setRole(r){
   setupTypingListener();
   loadMessages();
 }
-
-const messagesDiv=document.getElementById('messages');
-const messageInput=document.getElementById('messageInput');
-const complimentBtn=document.getElementById('complimentBtn');
-const modal=document.getElementById('modal');
-const modalText=document.getElementById('modalText');
-const modalEmoji=document.getElementById('modalEmoji');
-const modalBtn=document.getElementById('modalBtn');
-const statsModal=document.getElementById('statsModal');
-const emojiPicker=document.getElementById('emojiPicker');
-const contextMenu=document.getElementById('contextMenu');
-const reactionPicker=document.getElementById('reactionPicker');
-const replyBar=document.getElementById('replyBar');
-const replyText=document.getElementById('replyText');
-const onlineStatus=document.getElementById('onlineStatus');
-const typingIndicator=document.getElementById('typingIndicator');
-
-let sentCount=parseInt(localStorage.getItem('sentCount')||'0');
-let receivedCount=parseInt(localStorage.getItem('receivedCount')||'0');
-let complimentsCount=parseInt(localStorage.getItem('complimentsCount')||'0');
 
 function setupPresence(){
   const userRef=usersRef.child(myRole);
