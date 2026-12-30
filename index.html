@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Кулёмаграм</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#6d28d9">
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -105,6 +109,11 @@ firebase.initializeApp(firebaseConfig);
 const db=firebase.database();
 const messagesRef=db.ref('messages');
 
+// Service worker (нужен, чтобы Chrome показал кнопку «Установить приложение»)
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
 let myRole=localStorage.getItem('myRole');
 if(!myRole){document.getElementById('roleModal').classList.add('active');}
 function setRole(r){myRole=r;localStorage.setItem('myRole',r);document.getElementById('roleModal').classList.remove('active');}
@@ -123,7 +132,6 @@ let sentCount=parseInt(localStorage.getItem('sentCount')||'0');
 let receivedCount=parseInt(localStorage.getItem('receivedCount')||'0');
 let complimentsCount=parseInt(localStorage.getItem('complimentsCount')||'0');
 
-// смайлики
 const emojis=['❤️','💜','😍','😘','🥰','😻','💕','💖','✨','🌸','🌹','🎀','😄','😂','🤗','😴','🙈','💃','🍿','☕','🌙','⭐','🔥','💎','👑','🦋','🐱','🍓','🍰','🎁','💌','🫶','😌','🤍','💗','🌷','☀️','🌈','🥺','😽','💞','🍫','🧸','🎵','💫','🌺','😋','🥂','🍒','🫂'];
 const grid=document.getElementById('emojiGrid');
 emojis.forEach(e=>{const s=document.createElement('span');s.textContent=e;s.onclick=()=>{messageInput.value+=e;messageInput.focus();};grid.appendChild(s);});
@@ -182,6 +190,17 @@ const compliments=[
 {text:"Я люблю тебя больше, чем вчера, но меньше, чем завтра",emoji:"💜"}
 ];
 
+function playNotificationSound(){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.frequency.value=880;g.gain.setValueAtTime(.2,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.4);
+    o.start();o.stop(ctx.currentTime+.4);
+  }catch(e){}
+}
+
 function renderMessage(data){
 const isMine=data.sender===myRole;
 const msgDiv=document.createElement('div');
@@ -191,8 +210,23 @@ if(data.photo){const img=document.createElement('img');img.className='photo';img
 if(data.text){const t=document.createElement('div');t.textContent=data.text;msgDiv.appendChild(t);}
 messagesDiv.appendChild(msgDiv);
 messagesDiv.scrollTop=messagesDiv.scrollHeight;
-if(!isMine){receivedCount++;localStorage.setItem('receivedCount',receivedCount);}
+if(!isMine){
+  receivedCount++;localStorage.setItem('receivedCount',receivedCount);
+  if(document.hidden){
+    playNotificationSound();
+    if('vibrate' in navigator)navigator.vibrate([200,100,200]);
+    if('Notification' in window && Notification.permission==='granted'){
+      new Notification('💜 Кулёмаграм',{body:(data.sender)+': '+(data.text||'📷 Фото'),icon:'https://wemiks528.github.io/kulemagram/icon.png'});
+    }
+  }
 }
+}
+
+// просим разрешение на уведомления после выбора роли
+function askNotif(){
+  if('Notification' in window && Notification.permission==='default'){Notification.requestPermission();}
+}
+askNotif();
 
 messagesRef.limitToLast(200).on('child_added',snap=>renderMessage(snap.val()));
 
@@ -211,7 +245,6 @@ messageInput.value='';
 emojiPicker.classList.remove('active');
 }
 
-// фото с сжатием
 document.getElementById('fileInput').addEventListener('change',function(ev){
 const file=ev.target.files[0];
 if(!file)return;
@@ -219,14 +252,11 @@ const reader=new FileReader();
 reader.onload=e=>{
 const img=new Image();
 img.onload=()=>{
-const max=800;
-let w=img.width,h=img.height;
+const max=800;let w=img.width,h=img.height;
 if(w>max||h>max){const r=w>h?max/w:max/h;w*=r;h*=r;}
-const c=document.createElement('canvas');
-c.width=w;c.height=h;
+const c=document.createElement('canvas');c.width=w;c.height=h;
 c.getContext('2d').drawImage(img,0,0,w,h);
-const dataUrl=c.toDataURL('image/jpeg',0.7);
-pushMsg({photo:dataUrl});
+pushMsg({photo:c.toDataURL('image/jpeg',0.7)});
 };
 img.src=e.target.result;
 };
