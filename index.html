@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Кулёмаграм</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="qwen_image_1798623271937.jpg">
+<link rel="apple-touch-icon" href="qwen_image_1798623271937.jpg">
 <meta name="theme-color" content="#6d28d9">
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
@@ -96,6 +96,8 @@ body{font-family:'Quicksand',sans-serif;background:#0f0619;height:100vh;display:
 </div>
 
 <script>
+const ICON_URL = "https://wemiks528.github.io/kulemagram/qwen_image_1798623271937.jpg";
+
 const firebaseConfig={
   apiKey:"AIzaSyBfkKkdKJnea1e494ZYZ24qLc7TsCGn82c",
   authDomain:"kylemagram.firebaseapp.com",
@@ -109,14 +111,13 @@ firebase.initializeApp(firebaseConfig);
 const db=firebase.database();
 const messagesRef=db.ref('messages');
 
-// Service worker (нужен, чтобы Chrome показал кнопку «Установить приложение»)
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 
 let myRole=localStorage.getItem('myRole');
 if(!myRole){document.getElementById('roleModal').classList.add('active');}
-function setRole(r){myRole=r;localStorage.setItem('myRole',r);document.getElementById('roleModal').classList.remove('active');}
+function setRole(r){myRole=r;localStorage.setItem('myRole',r);document.getElementById('roleModal').classList.remove('active');askNotif();}
 
 const messagesDiv=document.getElementById('messages');
 const messageInput=document.getElementById('messageInput');
@@ -201,6 +202,11 @@ function playNotificationSound(){
   }catch(e){}
 }
 
+function askNotif(){
+  if('Notification' in window && Notification.permission==='default'){Notification.requestPermission();}
+}
+if(myRole)askNotif();
+
 function renderMessage(data){
 const isMine=data.sender===myRole;
 const msgDiv=document.createElement('div');
@@ -216,17 +222,11 @@ if(!isMine){
     playNotificationSound();
     if('vibrate' in navigator)navigator.vibrate([200,100,200]);
     if('Notification' in window && Notification.permission==='granted'){
-      new Notification('💜 Кулёмаграм',{body:(data.sender)+': '+(data.text||'📷 Фото'),icon:'https://wemiks528.github.io/kulemagram/icon.png'});
+      new Notification('💜 Кулёмаграм',{body:data.sender+': '+(data.text||'📷 Фото'),icon:ICON_URL});
     }
   }
 }
 }
-
-// просим разрешение на уведомления после выбора роли
-function askNotif(){
-  if('Notification' in window && Notification.permission==='default'){Notification.requestPermission();}
-}
-askNotif();
 
 messagesRef.limitToLast(200).on('child_added',snap=>renderMessage(snap.val()));
 
