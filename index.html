@@ -163,8 +163,14 @@ let currentReplySender='';
 let selectedMessageId=null;
 let selectedMessageElement=null;
 let typingTimeout=null;
+let loadedMessages=new Set();
 
 if(!myRole){document.getElementById('roleModal').classList.add('active');}
+else{
+  setupPresence();
+  setupTypingListener();
+  loadMessages();
+}
 
 function setRole(r){
   myRole=r;
@@ -379,12 +385,20 @@ function cancelReply(){
   replyBar.classList.remove('active');
 }
 
-function renderMessage(data,key){
+function renderMessage(data,key,isNew=false){
   const isMine=data.sender===myRole;
-  const msgDiv=document.createElement('div');
-  msgDiv.setAttribute('data-key',key);
+  let msgDiv=document.querySelector('[data-key="'+key+'"]');
+  
+  if(msgDiv){
+    msgDiv.innerHTML='';
+  }else{
+    msgDiv=document.createElement('div');
+    msgDiv.setAttribute('data-key',key);
+    setupMessageLongPress(msgDiv,key);
+    messagesDiv.appendChild(msgDiv);
+  }
+  
   msgDiv.className='message '+(isMine?'sent':'received');
-  setupMessageLongPress(msgDiv,key);
   
   const s=document.createElement('span');
   s.className='sender';
@@ -422,10 +436,9 @@ function renderMessage(data,key){
     msgDiv.appendChild(reactionsDiv);
   }
   
-  messagesDiv.appendChild(msgDiv);
   messagesDiv.scrollTop=messagesDiv.scrollHeight;
   
-  if(!isMine){
+  if(!isMine && isNew){
     receivedCount++;
     localStorage.setItem('receivedCount',receivedCount);
     if(document.hidden){
@@ -440,8 +453,12 @@ function renderMessage(data,key){
 
 function loadMessages(){
   messagesDiv.innerHTML='';
+  loadedMessages.clear();
   messagesRef.limitToLast(200).on('child_added',snap=>{
-    renderMessage(snap.val(),snap.key);
+    const key=snap.key;
+    const isNew=!loadedMessages.has(key);
+    loadedMessages.add(key);
+    renderMessage(snap.val(),key,isNew);
   });
 }
 
