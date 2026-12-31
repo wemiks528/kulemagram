@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Кулёмаграм</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="qwen_image_1798623271937.jpg">
-<link rel="apple-touch-icon" href="qwen_image_1798623271937.jpg">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <meta name="theme-color" content="#6d28d9">
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
@@ -14,7 +14,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Quicksand',sans-serif;background:#0f0619;height:100vh;display:flex;flex-direction:column;color:#e9d5ff}
-.chat-header{background:linear-gradient(135deg,#6d28d9,#4c1d95);color:#f3e8ff;padding:18px 15px;font-size:22px;font-weight:700;text-align:center;position:relative;box-shadow:0 4px 15px rgba(109,40,217,.3)}
+.chat-header{background:linear-gradient(135deg,#6d28d9,#4c1d95);-webkit-background:linear-gradient(135deg,#6d28d9,#4c1d95);color:#f3e8ff;padding:18px 15px;font-size:22px;font-weight:700;text-align:center;position:relative;box-shadow:0 4px 15px rgba(109,40,217,.3)}
 .chat-header::after{content:'💜';position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:22px}
 .menu-btn{position:absolute;left:15px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.2);border:none;width:40px;height:40px;border-radius:50%;font-size:20px;cursor:pointer}
 .online-status{font-size:12px;opacity:.8;margin-top:3px;font-weight:500}
@@ -22,10 +22,22 @@ body{font-family:'Quicksand',sans-serif;background:#0f0619;height:100vh;display:
 .online-status.offline{color:#9ca3af}
 .typing-indicator{font-size:12px;color:#c4b5fd;font-style:italic;margin-top:2px;min-height:16px}
 .messages{flex:1;padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;background:#1a0b2e}
-.message{max-width:82%;padding:11px 15px;border-radius:16px;font-size:15px;line-height:1.5;word-wrap:break-word;box-shadow:0 2px 8px rgba(0,0,0,.3);font-weight:500;position:relative;cursor:pointer;user-select:none}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.message{max-width:82%;padding:12px 16px;border-radius:18px;font-size:15px;line-height:1.5;word-wrap:break-word;box-shadow:0 2px 12px rgba(0,0,0,.25);font-weight:500;position:relative;cursor:pointer;user-select:none;animation:slideIn 0.3s ease-out;margin-bottom:4px}
 .message img.photo{max-width:100%;border-radius:12px;display:block;margin-top:4px}
 .message .sender{font-size:11px;opacity:.7;display:block;margin-bottom:3px;font-weight:700}
-.message.sent{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.message.sent{background:linear-gradient(135deg,#8b5cf6,#6d28d9);-webkit-background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
 .message.received{background:#2d1b4e;color:#e9d5ff;align-self:flex-start;border-bottom-left-radius:4px}
 .message .reply-preview{background:rgba(255,255,255,.1);padding:6px 10px;border-radius:8px;margin-bottom:6px;font-size:12px;border-left:3px solid #8b5cf6}
 .message .reply-preview .reply-sender{font-weight:700;font-size:11px;opacity:.8}
@@ -35,9 +47,9 @@ body{font-family:'Quicksand',sans-serif;background:#0f0619;height:100vh;display:
 #messageInput{flex:1;padding:12px 15px;border:1px solid #4c1d95;border-radius:22px;outline:none;font-size:16px;background:#1a0b2e;color:#e9d5ff;font-family:'Quicksand',sans-serif;min-width:0}
 #messageInput::placeholder{color:#7c3aed;opacity:.6}
 .icon-btn{width:44px;height:44px;border:none;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;background:#2d1b4e;color:#e9d5ff}
-#complimentBtn{background:linear-gradient(135deg,#ec4899,#a855f7);color:#fff;box-shadow:0 2px 10px rgba(236,72,153,.4)}
+#complimentBtn{background:linear-gradient(135deg,#ec4899,#a855f7);-webkit-background:linear-gradient(135deg,#ec4899,#a855f7);color:#fff;box-shadow:0 2px 10px rgba(236,72,153,.4)}
 #complimentBtn.disabled{background:#4c1d95;opacity:.5;cursor:not-allowed;box-shadow:none}
-#sendBtn{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 2px 10px rgba(139,92,246,.4)}
+#sendBtn{background:linear-gradient(135deg,#8b5cf6,#6d28d9);-webkit-background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 2px 10px rgba(139,92,246,.4)}
 #emojiPicker{display:none;position:fixed;bottom:75px;left:10px;right:10px;background:#1a0b2e;border:1px solid #4c1d95;border-radius:16px;padding:12px;z-index:50;max-height:220px;overflow-y:auto}
 #emojiPicker.active{display:block}
 .emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
@@ -45,13 +57,13 @@ body{font-family:'Quicksand',sans-serif;background:#0f0619;height:100vh;display:
 .emoji-grid span:active{background:#4c1d95}
 .modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,6,25,.85);z-index:100;justify-content:center;align-items:center;padding:20px}
 .modal.active{display:flex}
-.modal-content{background:linear-gradient(135deg,#4c1d95,#2d1b4e);padding:30px 25px;border-radius:20px;text-align:center;max-width:320px;width:100%;border:1px solid #8b5cf6;box-shadow:0 10px 40px rgba(139,92,246,.5)}
+.modal-content{background:linear-gradient(135deg,#4c1d95,#2d1b4e);-webkit-background:linear-gradient(135deg,#4c1d95,#2d1b4e);padding:30px 25px;border-radius:20px;text-align:center;max-width:320px;width:100%;border:1px solid #8b5cf6;box-shadow:0 10px 40px rgba(139,92,246,.5)}
 .modal-emoji{font-size:50px;margin-bottom:15px}
 .modal-text{font-size:18px;color:#f3e8ff;line-height:1.5;margin-bottom:20px;font-weight:600}
 .modal-close{background:#8b5cf6;color:#fff;border:none;padding:10px 30px;border-radius:20px;font-size:15px;cursor:pointer;font-weight:600;font-family:'Quicksand',sans-serif}
 .choice-btn{display:block;width:100%;margin:10px 0;padding:14px;border:none;border-radius:14px;font-size:17px;font-weight:700;cursor:pointer;font-family:'Quicksand',sans-serif}
-.choice-sasha{background:linear-gradient(135deg,#ec4899,#a855f7);color:#fff}
-.choice-optimus{background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
+.choice-sasha{background:linear-gradient(135deg,#ec4899,#a855f7);-webkit-background:linear-gradient(135deg,#ec4899,#a855f7);color:#fff}
+.choice-optimus{background:linear-gradient(135deg,#8b5cf6,#6d28d9);-webkit-background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff}
 .stats-grid{display:grid;gap:15px;margin-bottom:20px}
 .stat-item{background:rgba(139,92,246,.2);padding:15px;border-radius:12px;border:1px solid #6d28d9}
 .stat-label{font-size:14px;color:#c4b5fd;margin-bottom:5px}
@@ -95,6 +107,7 @@ body{font-family:'Quicksand',sans-serif;background:#0f0619;height:100vh;display:
 <div class="context-menu" id="contextMenu">
 <button onclick="showReactionPicker()">💜 Реакция</button>
 <button onclick="startReply()">↩️ Ответить</button>
+<button onclick="deleteMessage()" id="deleteBtn" style="display:none">🗑️ Удалить</button>
 </div>
 
 <div class="reaction-picker" id="reactionPicker">
@@ -136,7 +149,7 @@ body{font-family:'Quicksand',sans-serif;background:#0f0619;height:100vh;display:
 </div>
 
 <script>
-const ICON_URL = "https://wemiks528.github.io/kulemagram/qwen_image_1798623271937.jpg";
+const ICON_URL = "https://wemiks528.github.io/kulemagram/icon.png";
 
 const firebaseConfig={
   apiKey:"AIzaSyBfkKkdKJnea1e494ZYZ24qLc7TsCGn82c",
@@ -156,7 +169,6 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 
-// ПЕРЕМЕСТЕЛ ОБЪЯВЛЕНИЕ ПЕРЕМЕННЫХ В НАЧАЛО
 const messagesDiv=document.getElementById('messages');
 const messageInput=document.getElementById('messageInput');
 const complimentBtn=document.getElementById('complimentBtn');
@@ -191,6 +203,7 @@ else{
   setupPresence();
   setupTypingListener();
   loadMessages();
+  setupMessageChangeListener();
 }
 
 function setRole(r){
@@ -201,6 +214,7 @@ function setRole(r){
   setupPresence();
   setupTypingListener();
   loadMessages();
+  setupMessageChangeListener();
 }
 
 function setupPresence(){
@@ -324,7 +338,11 @@ function playNotificationSound(){
 }
 
 function askNotif(){
-  if('Notification' in window && Notification.permission==='default'){Notification.requestPermission();}
+  if('Notification' in window && Notification.permission==='default'){
+    Notification.requestPermission().then(permission=>{
+      console.log('Notification permission:', permission);
+    });
+  }
 }
 
 function setupMessageLongPress(msgDiv,msgId){
@@ -337,6 +355,15 @@ function setupMessageLongPress(msgDiv,msgId){
       contextMenu.style.left=touch.clientX+'px';
       contextMenu.style.top=touch.clientY+'px';
       contextMenu.classList.add('active');
+      
+      messagesRef.child(msgId).once('value',snap=>{
+        const msg=snap.val();
+        if(msg && msg.sender===myRole){
+          document.getElementById('deleteBtn').style.display='block';
+        }else{
+          document.getElementById('deleteBtn').style.display='none';
+        }
+      });
     },500);
   });
   msgDiv.addEventListener('touchend',()=>clearTimeout(pressTimer));
@@ -384,6 +411,15 @@ function cancelReply(){
   currentReplyText='';
   currentReplySender='';
   replyBar.classList.remove('active');
+}
+
+function deleteMessage(){
+  if(selectedMessageId){
+    if(confirm('Удалить сообщение?')){
+      messagesRef.child(selectedMessageId).remove();
+      hideMenus();
+    }
+  }
 }
 
 function renderMessage(data,key,isNew=false){
@@ -442,13 +478,23 @@ function renderMessage(data,key,isNew=false){
   if(!isMine && isNew){
     receivedCount++;
     localStorage.setItem('receivedCount',receivedCount);
-    if(document.hidden){
-      playNotificationSound();
-      if('vibrate' in navigator)navigator.vibrate([200,100,200]);
-      if('Notification' in window&&Notification.permission==='granted'){
-        new Notification('💜 Кулёмаграм',{body:data.sender+': '+(data.text||'📷 Фото'),icon:ICON_URL});
-      }
-    }
+    sendNotification(data);
+  }
+}
+
+function sendNotification(data){
+  const isAppInForeground=!document.hidden;
+  const notifPermission=Notification.permission==='granted';
+  
+  if(!isAppInForeground && notifPermission){
+    playNotificationSound();
+    if('vibrate' in navigator)navigator.vibrate([200,100,200]);
+    new Notification('💜 Кулёмаграм',{
+      body:data.sender+': '+(data.text||'📷 Фото'),
+      icon:ICON_URL
+    });
+  }else if(isAppInForeground){
+    playNotificationSound();
   }
 }
 
@@ -460,6 +506,15 @@ function loadMessages(){
     const isNew=!loadedMessages.has(key);
     loadedMessages.add(key);
     renderMessage(snap.val(),key,isNew);
+  });
+}
+
+function setupMessageChangeListener(){
+  messagesRef.on('child_changed',snap=>{
+    const key=snap.key;
+    if(loadedMessages.has(key)){
+      renderMessage(snap.val(),key,false);
+    }
   });
 }
 
